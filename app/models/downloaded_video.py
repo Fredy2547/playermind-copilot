@@ -10,7 +10,3 @@ class DownloadedVideo:
     url: str
     title: str
     file_path: Path
-
-    @property
-    def youtube_url(self) -> str:
-        return f"https://www.youtube.com/watch?v={self.video_id}"

@@ -13,6 +13,7 @@ frames/
 workspace/
 reports/
 data/
+output/
 
 # Environment
 .env
