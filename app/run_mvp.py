@@ -1,7 +1,7 @@
 """
 PlayerMind MVP
 
-Primer pipeline funcional:
+Pipeline actual
 
 Video
     ↓
@@ -10,6 +10,10 @@ FrameExtractor
 PlayerDetector (YOLO)
     ↓
 JerseyReader (EasyOCR)
+    ↓
+DetectionWriter
+    ↓
+vision_output.json
 """
 
 from pathlib import Path
@@ -19,13 +23,20 @@ from app.services.video_inspector import VideoInspector
 from app.services.frame_extractor import FrameExtractor
 from app.vision.player_detector import PlayerDetector
 from app.vision.jersey_reader import JerseyReader
+from app.vision.detection_writer import DetectionWriter
 
 
 # -------------------------------------------------------------------
 # CONFIGURACIÓN
 # -------------------------------------------------------------------
 
-VIDEO = Path("videos/Torneo Nacional U17A. Fortaleza Vs Santa Fe.mp4")
+VIDEO = Path("videos/fortaleza_vs_santafe_1080p.mp4")
+
+# Inicio del partido (7:30)
+START_SECOND = 15 *60
+
+# Analizar únicamente dos minutos
+END_SECOND = 17 * 60
 
 FRAME_INTERVAL = 5
 
@@ -60,7 +71,7 @@ def main():
     crops_folder.mkdir(parents=True, exist_ok=True)
 
     # ---------------------------------------------------------
-    # Inspección
+    # Inspección del video
     # ---------------------------------------------------------
 
     inspector = VideoInspector()
@@ -70,12 +81,14 @@ def main():
     print(metadata)
 
     # ---------------------------------------------------------
-    # Plan
+    # Plan de análisis
     # ---------------------------------------------------------
 
     plan = AnalysisPlan(
         analysis_type="summary",
         frame_interval_seconds=FRAME_INTERVAL,
+        start_second=START_SECOND,
+        end_second=END_SECOND,
         max_frames=999999,
         ai_model="YOLO11 + EasyOCR",
         estimated_time_minutes=0,
@@ -87,7 +100,7 @@ def main():
     print(plan)
 
     # ---------------------------------------------------------
-    # Extraer Frames
+    # Extraer frames
     # ---------------------------------------------------------
 
     extractor = FrameExtractor()
@@ -100,7 +113,7 @@ def main():
     print(frame_collection)
 
     # ---------------------------------------------------------
-    # Detectores
+    # Vision Engine
     # ---------------------------------------------------------
 
     detector = PlayerDetector(
@@ -109,12 +122,16 @@ def main():
 
     reader = JerseyReader()
 
+    writer = DetectionWriter()
+
     # ---------------------------------------------------------
     # Estadísticas
     # ---------------------------------------------------------
 
     total_players = 0
     total_numbers = 0
+
+    all_detections = []
 
     print()
     print("=" * 60)
@@ -125,9 +142,14 @@ def main():
     # Procesamiento
     # ---------------------------------------------------------
 
-    for index, frame_path in enumerate(frame_collection.files, start=1):
+    for index, frame_path in enumerate(
+        frame_collection.files,
+        start=1,
+    ):
 
-        timestamp = (index - 1) * FRAME_INTERVAL
+        timestamp = START_SECOND + (
+            (index - 1) * FRAME_INTERVAL
+        )
 
         print(
             f"\n[{index}/{frame_collection.total_frames}] "
@@ -145,7 +167,11 @@ def main():
 
             detections = reader.read_all(detections)
 
-            print(f"Jugadores detectados: {len(detections)}")
+            all_detections.extend(detections)
+
+            print(
+                f"Jugadores detectados: {len(detections)}"
+            )
 
             total_players += len(detections)
 
@@ -166,6 +192,18 @@ def main():
             print(f"ERROR: {ex}")
 
     # ---------------------------------------------------------
+    # Guardar Vision Output
+    # ---------------------------------------------------------
+
+    output_file = workspace / "vision_output.json"
+
+    writer.write(
+        output_file=output_file,
+        metadata=metadata,
+        detections=all_detections,
+    )
+
+    # ---------------------------------------------------------
     # Resumen
     # ---------------------------------------------------------
 
@@ -177,6 +215,9 @@ def main():
     print(f"Frames procesados : {frame_collection.total_frames}")
     print(f"Jugadores         : {total_players}")
     print(f"Dorsales leídos   : {total_numbers}")
+
+    print()
+    print(f"Vision Output : {output_file}")
 
     print("=" * 60)
 

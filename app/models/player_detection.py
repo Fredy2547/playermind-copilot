@@ -126,18 +126,41 @@ class PlayerDetection:
     def to_dict(self) -> dict:
 
         return {
-            "frame_number": self.frame_number,
-            "timestamp_seconds": self.timestamp_seconds,
-            "confidence": self.confidence,
-            "bbox": list(self.bbox),
-            "center": list(self.center),
-            "crop_path": self.crop_path,
-            "track_id": self.track_id,
-            "jersey_number": self.jersey_number,
-            "jersey_confidence": self.jersey_confidence,
-            "metadata": self.metadata,
-        }
+            "frame_number": int(self.frame_number),
+            "timestamp_seconds": float(self.timestamp_seconds),
+            "confidence": float(self.confidence),
 
+            "bbox": [
+                int(v)
+                for v in self.bbox
+            ],
+
+            "center": [
+                int(v)
+                for v in self.center
+            ],
+
+            "crop_path": self.crop_path,
+
+            "track_id": (
+                int(self.track_id)
+                if self.track_id is not None
+                else None
+            ),
+
+            "jersey_number": (
+                int(self.jersey_number)
+                if self.jersey_number is not None
+                else None
+            ),
+
+            "jersey_confidence": float(
+                self.jersey_confidence
+            ),
+
+            "metadata": self.metadata,
+    }
+    
     @classmethod
     def from_dict(
         cls,

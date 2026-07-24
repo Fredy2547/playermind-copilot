@@ -9,25 +9,38 @@ class AnalysisPlan:
 
     frame_interval_seconds: float
 
-    max_frames: int
+    start_second: float = 0.0
 
-    ai_model: str
+    end_second: float | None = None
 
-    estimated_time_minutes: float
+    max_frames: int = 999999
 
-    estimated_cost_usd: float
+    ai_model: str = ""
 
-    workspace: Path
+    estimated_time_minutes: float = 0
 
-    frames_folder: Path
+    estimated_cost_usd: float = 0
+
+    workspace: Path | None = None
+
+    frames_folder: Path | None = None
 
     def __str__(self) -> str:
+
+        end = (
+            f"{self.end_second} s"
+            if self.end_second is not None
+            else "Fin del video"
+        )
+
         return (
             "\n"
             "=====================================\n"
             " PLAYERMIND - ANALYSIS PLAN\n"
             "=====================================\n"
             f"Tipo análisis : {self.analysis_type}\n"
+            f"Inicio        : {self.start_second} s\n"
+            f"Fin           : {end}\n"
             f"Intervalo     : {self.frame_interval_seconds} s\n"
             f"Máx. Frames   : {self.max_frames}\n"
             f"Modelo IA     : {self.ai_model}\n"
@@ -37,5 +50,3 @@ class AnalysisPlan:
             f"Frames        : {self.frames_folder}\n"
             "====================================="
         )
-
-   
