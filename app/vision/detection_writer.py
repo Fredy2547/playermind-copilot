@@ -26,11 +26,13 @@ class DetectionWriter:
     def write(
         self,
         output_file: str | Path,
+        video_path: str | Path,
         metadata,
         detections: list[PlayerDetection],
     ) -> None:
 
         output_file = Path(output_file)
+        video_path = Path(video_path)
 
         output_file.parent.mkdir(
             parents=True,
@@ -40,6 +42,8 @@ class DetectionWriter:
         document = {
             "version": "1.0",
             "video": {
+                "path": video_path.as_posix(),
+                "name": video_path.name,
                 "duration_seconds": metadata.duration_seconds,
                 "fps": metadata.fps,
                 "width": metadata.width,

@@ -16,6 +16,7 @@ DetectionWriter
 vision_output.json
 """
 
+from csv import writer
 from pathlib import Path
 
 from app.models.analysis_plan import AnalysisPlan
@@ -197,12 +198,13 @@ def main():
 
     output_file = workspace / "vision_output.json"
 
+
     writer.write(
         output_file=output_file,
+        video_path=VIDEO,
         metadata=metadata,
         detections=all_detections,
     )
-
     # ---------------------------------------------------------
     # Resumen
     # ---------------------------------------------------------
