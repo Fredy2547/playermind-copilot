@@ -5,7 +5,7 @@ Responsabilidades
 
 - Detectar jugadores con YOLO11
 - Asignar TrackID usando ByteTrack
-- Generar los recortes para OCR
+- Generar recortes para OCR
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ import logging
 from pathlib import Path
 
 import cv2
+import numpy as np
 from ultralytics import YOLO
 
 from app.models.player_detection import PlayerDetection
@@ -33,11 +34,14 @@ class PlayerDetector:
     ):
 
         self._confidence = confidence
-
         self._model = YOLO(model_path)
 
         if device:
             self._model.to(device)
+
+    # ---------------------------------------------------------
+    # API anterior (NO SE MODIFICA)
+    # ---------------------------------------------------------
 
     def detect(
         self,
@@ -47,19 +51,32 @@ class PlayerDetector:
         crops_folder: str | Path,
     ) -> list[PlayerDetection]:
 
-        frame_path = Path(frame_path)
-
-        crops_folder = Path(crops_folder)
-        crops_folder.mkdir(parents=True, exist_ok=True)
-
         image = cv2.imread(str(frame_path))
 
         if image is None:
             raise FileNotFoundError(frame_path)
 
-        # ---------------------------------------------------------
-        # YOLO + ByteTrack
-        # ---------------------------------------------------------
+        return self.detect_frame(
+            image=image,
+            frame_number=frame_number,
+            timestamp_seconds=timestamp_seconds,
+            crops_folder=crops_folder,
+        )
+
+    # ---------------------------------------------------------
+    # NUEVO
+    # ---------------------------------------------------------
+
+    def detect_frame(
+        self,
+        image: np.ndarray,
+        frame_number: int,
+        timestamp_seconds: float,
+        crops_folder: str | Path,
+    ) -> list[PlayerDetection]:
+
+        crops_folder = Path(crops_folder)
+        crops_folder.mkdir(parents=True, exist_ok=True)
 
         results = self._model.track(
             source=image,
@@ -96,22 +113,13 @@ class PlayerDetector:
                     y1 + h // 2,
                 )
 
-                # ---------------------------------------------
-                # Track ID generado por ByteTrack
-                # ---------------------------------------------
-
                 track_id = None
 
                 if box.id is not None:
-
                     try:
                         track_id = int(box.id.item())
                     except Exception:
                         track_id = int(box.id[0])
-
-                # ---------------------------------------------
-                # Crop
-                # ---------------------------------------------
 
                 crop = image[
                     max(0, y1):max(0, y2),

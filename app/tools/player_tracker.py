@@ -1,240 +1,122 @@
 """
-PlayerMind - Player Tracker
+PlayerMind - player_tracker.py
+Versión 2.0
 
-Resuelve automáticamente el TrackID correspondiente a un
-dorsal determinado utilizando OCR + ByteTrack.
-
-Genera:
-
-output/target_player.json
-
-Uso:
-
-python -m app.tools.player_tracker
+Actualización:
+- Agrega `video_frame` a cada detección.
+- Mantiene compatibilidad con target_player.json.
 """
 
 from __future__ import annotations
 
 import json
-from collections import Counter, defaultdict
+from collections import Counter
 from pathlib import Path
 
-VISION_OUTPUT = Path("output/vision_output.json")
-TARGET_OUTPUT = Path("output/target_player.json")
-
+INPUT_FILE = Path("output/vision_output.json")
+OUTPUT_FILE = Path("output/target_player.json")
 TARGET_JERSEY = 30
 
 
-def main():
+def load_json(path: Path):
+    with path.open("r", encoding="utf-8") as f:
+        return json.load(f)
 
-    if not VISION_OUTPUT.exists():
-        raise FileNotFoundError(
-            f"No existe {VISION_OUTPUT}"
-        )
 
-    with open(VISION_OUTPUT, "r", encoding="utf-8") as file:
-        data = json.load(file)
+def save_json(path: Path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8") as f:
+        json.dump(data, f, indent=4, ensure_ascii=False)
 
-    # --------------------------------------------------
-    # Información del video
-    # --------------------------------------------------
 
-    video_info = data.get("video", {})
+def build_target_player(data: dict):
+    fps = float(data["video"]["fps"])
 
-    detections = data.get("detections", [])
+    grouped = {}
 
-    # --------------------------------------------------
-    # Agrupar detecciones por TrackID
-    # --------------------------------------------------
-
-    tracks = defaultdict(list)
-
-    for detection in detections:
-
-        track_id = detection.get("track_id")
-
-        if track_id is None:
+    for det in data["detections"]:
+        track = det.get("track_id")
+        if track is None:
             continue
+        grouped.setdefault(track, []).append(det)
 
-        tracks[track_id].append(detection)
+    best_track = None
+    best_score = -1
+    best_conf = 0.0
 
-    # --------------------------------------------------
-    # Buscar el Track ganador
-    # --------------------------------------------------
+    for track, detections in grouped.items():
+        score = 0
+        conf = 0.0
+        for d in detections:
+            if d.get("jersey_number") == TARGET_JERSEY:
+                score += 1
+                conf = max(conf, float(d.get("jersey_confidence", 0)))
+        if score > best_score:
+            best_score = score
+            best_track = track
+            best_conf = conf
 
-    winner_track = None
-    winner_counter = None
-    winner_detections = None
-    winner_score = -1
+    if best_track is None:
+        raise RuntimeError(f"No se encontró el jugador #{TARGET_JERSEY}")
 
-    for track_id, dets in tracks.items():
+    selected = sorted(grouped[best_track], key=lambda x: x["frame_number"])
 
-        jerseys = []
-
-        for detection in dets:
-
-            jersey = detection.get("jersey_number")
-
-            if jersey is not None:
-                jerseys.append(jersey)
-
-        if not jerseys:
-            continue
-
-        counter = Counter(jerseys)
-
-        score = counter.get(TARGET_JERSEY, 0)
-
-        if score > winner_score:
-
-            winner_score = score
-            winner_track = track_id
-            winner_counter = counter
-            winner_detections = dets
-
-    if winner_track is None:
-
-        print()
-        print("=" * 60)
-        print("PLAYER TRACKER")
-        print("=" * 60)
-        print()
-        print(f"No se encontró el dorsal #{TARGET_JERSEY}")
-        print()
-
-        return
-
-    # --------------------------------------------------
-    # Estadísticas
-    # --------------------------------------------------
-
-    frames = [
-        d["frame_number"]
-        for d in winner_detections
-    ]
-
-    confidences = [
-
-        d["jersey_confidence"]
-
-        for d in winner_detections
-
-        if d.get("jersey_number") == TARGET_JERSEY
-    ]
-
-    avg_confidence = (
-
-        sum(confidences) / len(confidences)
-
-        if confidences
-
-        else 0.0
+    ocr_counter = Counter(
+        str(d["jersey_number"])
+        for d in selected
+        if d.get("jersey_number") is not None
     )
-
-    # --------------------------------------------------
-    # Construir lista completa de detecciones
-    # --------------------------------------------------
 
     player_detections = []
 
-    for detection in winner_detections:
+    for d in selected:
+        timestamp = float(d["timestamp_seconds"])
+        new_det = {
+            "frame_number": d["frame_number"],
+            "timestamp_seconds": timestamp,
+            "video_frame": round(timestamp * fps),
+            "bbox": d["bbox"],
+            "center": d["center"],
+            "confidence": d["confidence"],
+            "track_id": d["track_id"],
+            "jersey_number": d.get("jersey_number"),
+            "jersey_confidence": d.get("jersey_confidence", 0.0),
+            "crop_path": d.get("crop_path"),
+            "metadata": d.get("metadata", {}),
+        }
+        player_detections.append(new_det)
 
-        player_detections.append({
-
-            "frame_number": detection.get("frame_number"),
-
-            "timestamp_seconds": detection.get("timestamp_seconds"),
-
-            "bbox": detection.get("bbox"),
-
-            "center": detection.get("center"),
-
-            "confidence": detection.get("confidence"),
-
-            "track_id": detection.get("track_id"),
-
-            "jersey_number": detection.get("jersey_number"),
-
-            "jersey_confidence": detection.get("jersey_confidence"),
-
-            "crop_path": detection.get("crop_path"),
-
-            "metadata": detection.get("metadata", {})
-        })
-
-    # --------------------------------------------------
-    # Crear JSON de salida
-    # --------------------------------------------------
-
-    output = {
-
-        "video": video_info,
-
-        "track_id": winner_track,
-
+    result = {
+        "video": data["video"],
+        "track_id": best_track,
         "jersey_number": TARGET_JERSEY,
-
         "detections": len(player_detections),
-
-        "first_frame": min(frames),
-
-        "last_frame": max(frames),
-
-        "ocr_counter": dict(winner_counter),
-
-        "ocr_confidence": round(avg_confidence, 3),
-
-        "player_detections": player_detections
+        "first_frame": player_detections[0]["frame_number"],
+        "last_frame": player_detections[-1]["frame_number"],
+        "ocr_counter": dict(ocr_counter),
+        "ocr_confidence": best_conf,
+        "player_detections": player_detections,
     }
 
-    TARGET_OUTPUT.parent.mkdir(
-        parents=True,
-        exist_ok=True
-    )
+    return result
 
-    with open(
-        TARGET_OUTPUT,
-        "w",
-        encoding="utf-8"
-    ) as file:
 
-        json.dump(
-            output,
-            file,
-            indent=4,
-            ensure_ascii=False
-        )
-
-    # --------------------------------------------------
-    # Consola
-    # --------------------------------------------------
-
-    print()
+def main():
     print("=" * 60)
     print("PLAYER TRACK RESOLVER")
     print("=" * 60)
+
+    data = load_json(INPUT_FILE)
+    result = build_target_player(data)
+    save_json(OUTPUT_FILE, result)
+
+    print(f"Jugador............... #{result['jersey_number']}")
+    print(f"Track................. {result['track_id']}")
+    print(f"Detecciones........... {result['detections']}")
+    print(f"Frames................ {result['first_frame']} - {result['last_frame']}")
+    print(f"OCR confianza......... {result['ocr_confidence']:.2f}")
     print()
-
-    print(f"Jugador............... #{TARGET_JERSEY}")
-    print(f"Track.................. {winner_track}")
-    print(f"Detecciones............ {len(player_detections)}")
-    print(f"Frames................. {min(frames)} - {max(frames)}")
-    print(f"Confianza OCR.......... {avg_confidence:.2f}")
-
-    print()
-
-    print("OCR encontrados:")
-
-    for jersey, qty in sorted(winner_counter.items()):
-
-        print(f"   #{jersey:02d} : {qty}")
-
-    print()
-
-    print(f"Archivo generado: {TARGET_OUTPUT}")
-
-    print()
-
+    print(f"Archivo generado: {OUTPUT_FILE}")
     print("=" * 60)
 
 

@@ -2,11 +2,23 @@ from dataclasses import dataclass
 from pathlib import Path
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(slots=True)
 class DownloadedVideo:
-    """Represents a successfully downloaded video."""
-    
+
     video_id: str
+
     url: str
+
     title: str
+
     file_path: Path
+
+    width: int
+
+    height: int
+
+    fps: float
+
+    duration_seconds: float
+
+    size_mb: float
