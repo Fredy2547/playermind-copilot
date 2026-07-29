@@ -16,7 +16,6 @@ DetectionWriter
 vision_output.json
 """
 
-from csv import writer
 from pathlib import Path
 
 from app.models.analysis_plan import AnalysisPlan
@@ -31,14 +30,13 @@ from app.vision.detection_writer import DetectionWriter
 # CONFIGURACIÓN
 # -------------------------------------------------------------------
 
-VIDEO = Path("videos/fortaleza_vs_santafe_1080p.mp4")
+VIDEO = Path("videos/Torneo Nacional U17A. Fortaleza Vs Santa Fe.mp4")
 
-# Inicio del partido (7:30)
-START_SECOND = 15 *60
-
-# Analizar únicamente dos minutos
+# Analizar únicamente del minuto 15 al 17
+START_SECOND = 15 * 60
 END_SECOND = 17 * 60
 
+# Un frame cada 5 segundos
 FRAME_INTERVAL = 5
 
 YOLO_MODEL = "yolo11m.pt"
@@ -56,7 +54,7 @@ def main():
     print("=" * 60)
 
     if not VIDEO.exists():
-        raise FileNotFoundError(f"No existe el video: {VIDEO}")
+        raise FileNotFoundError(f"No existe el video:\n{VIDEO}")
 
     # ---------------------------------------------------------
     # Workspace
@@ -123,7 +121,7 @@ def main():
 
     reader = JerseyReader()
 
-    writer = DetectionWriter()
+    detection_writer = DetectionWriter()
 
     # ---------------------------------------------------------
     # Estadísticas
@@ -198,13 +196,13 @@ def main():
 
     output_file = workspace / "vision_output.json"
 
-
-    writer.write(
+    detection_writer.write(
         output_file=output_file,
         video_path=VIDEO,
         metadata=metadata,
         detections=all_detections,
     )
+
     # ---------------------------------------------------------
     # Resumen
     # ---------------------------------------------------------
