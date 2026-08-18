@@ -1,41 +1,64 @@
-from app.models.match_event import MatchEvent
+MATCH_EVENTS = """
+# =====================================
+# EVENTOS POSITIVOS
+# =====================================
+
+7:40:Positivo:Pase Atras;
+8:40:Positivo:Pase Ataque;
+
+15:07:Positivo:Pase Atras;
+15:28:Positivo:Pase Adelante;
+
+17:50:Positivo:Pase Atras;
+
+27:03:Positivo:Recuperacion;
+27:45:Positivo:Pase Ataque;
+
+28:33:Positivo:Recuperacion;
+
+35:25:Positivo:Pase Ataque;
+
+43:00:Positivo:Salida;
+
+45:05:Positivo:Recuperacion;
+45:38:Positivo:Recuperacion;
+
+71:21:Positivo:Pase Ataque;
+
+73:20:Positivo:Pase Largo;
+
+77:15:Positivo:Conduccion Ataque;
+
+79:45:Positivo:Pase Ataque;
+
+81:18:Positivo:Recuperacion;
+
+84:38:Positivo:Salida;
+
+88:25:Positivo:Recuperacion;
+
+92:50:Positivo:Pase Atras;
+
+99:38:Positivo:Pase Largo;
+
+107:57:Positivo:Recuperacion;
 
 
-events = [
+# =====================================
+# EVENTOS NEGATIVOS
+# =====================================
 
-    MatchEvent(
-        minute=8,
-        second=40,
-        cat="Positivo",
-        event="Salida",
-    ),
+18:42:Negativo:Recuperacion;
 
-    MatchEvent(
-        minute=15,
-        second=21,
-        cat="Positivo",
-        event="Pase",
-    ),
+27:09:Negativo:Recuperacion;
 
-    MatchEvent(
-        minute=30,
-        second=28,
-        cat="Positivo",
-        event="Pase",
-    ),
+41:05:Negativo:Pase;
 
-    MatchEvent(
-        minute=31,
-        second=22,
-        cat="Positivo",
-        event="Recuperación",
-    ),
+75:17:Negativo:Comunicacion;
 
-    MatchEvent(
-        minute=43,
-        second=2,
-        cat="Positivo",
-        event="Salida",
-    ),
+80:45:Negativo:Pase;
 
-]
+98:50:Negativo:Falta;
+
+110:00:Negativo:Pase;
+"""

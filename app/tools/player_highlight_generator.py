@@ -15,6 +15,7 @@ import json
 from pathlib import Path
 
 import cv2
+from matplotlib.pylab import det
 
 from app.vision.video_overlay_renderer import VideoOverlayRenderer
 
@@ -78,9 +79,9 @@ def main():
     renderer = VideoOverlayRenderer()
 
     detection_index = {
-        int(d["frame_number"]): d
-        for d in detections
-    }
+    int(d["video_frame"]): d
+    for d in detections
+}
 
     current_frame = 1
     next_detection = 0
@@ -97,12 +98,12 @@ def main():
         if current_time > end_second:
             break
 
-        # Determinar el frame lógico del análisis
-        logical_frame = int(
-            round((current_time - first_second) / 5.0)
-        ) + 1
+    
+        current_video_frame = int(cap.get(cv2.CAP_PROP_POS_FRAMES))
 
-        det = detection_index.get(logical_frame)
+        det = detection_index.get(current_video_frame)
+
+        print(current_video_frame, det is not None)
 
         if det is not None:
             renderer.draw(

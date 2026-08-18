@@ -34,10 +34,10 @@ VIDEO = Path("videos/Torneo Nacional U17A. Fortaleza Vs Santa Fe.mp4")
 
 # Analizar únicamente del minuto 15 al 17
 START_SECOND = 15 * 60
-END_SECOND = 17 * 60
+END_SECOND = 30 * 60
 
-# Un frame cada 5 segundos
-FRAME_INTERVAL = 5
+# Un frame cada 1 segundos
+FRAME_INTERVAL = 1.0
 
 YOLO_MODEL = "yolo11m.pt"
 
@@ -141,26 +141,27 @@ def main():
     # Procesamiento
     # ---------------------------------------------------------
 
-    for index, frame_path in enumerate(
-        frame_collection.files,
+    for index, frame in enumerate(
+        frame_collection.frames,
         start=1,
     ):
 
-        timestamp = START_SECOND + (
-            (index - 1) * FRAME_INTERVAL
+        print(
+            f"\n[{index}/{frame_collection.total_frames}] "
+            f"{frame.file_path.name}"
         )
 
         print(
-            f"\n[{index}/{frame_collection.total_frames}] "
-            f"{frame_path.name}"
+            f"Video Frame : {frame.video_frame}    "
+            f"Tiempo : {frame.timestamp_seconds:.2f}s"
         )
 
         try:
 
             detections = detector.detect(
-                frame_path=frame_path,
-                frame_number=index,
-                timestamp_seconds=timestamp,
+                frame_path=frame.file_path,
+                frame_number=frame.video_frame,
+                timestamp_seconds=frame.timestamp_seconds,
                 crops_folder=crops_folder,
             )
 

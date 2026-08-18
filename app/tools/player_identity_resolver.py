@@ -39,6 +39,69 @@ def build_target_player(data: dict):
         if track is None:
             continue
         grouped.setdefault(track, []).append(det)
+#-------------
+    print()
+    print("=" * 60)
+    print(f"TRACKS CANDIDATOS PARA EL DORSAL {TARGET_JERSEY}")
+    print("=" * 60)
+
+    candidates = []
+
+    for track, detections in grouped.items():
+
+        ocr_hits = [
+            d for d in detections
+            if d.get("jersey_number") == TARGET_JERSEY
+        ]
+
+        if not ocr_hits:
+            continue
+
+        first_frame = min(
+            d["frame_number"]
+            for d in detections
+        )
+
+        last_frame = max(
+            d["frame_number"]
+            for d in detections
+        )
+
+        best_conf = max(
+            float(d.get("jersey_confidence", 0))
+            for d in ocr_hits
+        )
+
+        candidates.append(
+            (
+                len(ocr_hits),
+                track,
+                len(detections),
+                first_frame,
+                last_frame,
+                best_conf,
+            )
+        )
+
+    candidates.sort(reverse=True)
+
+    for (
+        hits,
+        track,
+        total,
+        first_frame,
+        last_frame,
+        conf,
+    ) in candidates:
+
+        print(f"Track {track}")
+        print(f"  OCR30.............. {hits}")
+        print(f"  Detecciones........ {total}")
+        print(f"  Frames............. {first_frame} - {last_frame}")
+        print(f"  OCR Conf........... {conf:.2f}")
+        print()
+
+#-------------
 
     best_track = None
     best_score = -1

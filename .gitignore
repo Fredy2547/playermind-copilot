@@ -15,6 +15,7 @@ reports/
 data/
 output/
 clips/
+events/
 
 # YOLO models
 *.pt

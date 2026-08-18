@@ -62,4 +62,4 @@ class PlayerDetector:
             detections.class_id == PERSON_CLASS
         ]
 
-        return detections
+        return detections   
